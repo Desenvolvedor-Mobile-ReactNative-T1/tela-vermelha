@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tela Vermelha · Detetive de erros do React Native</title>
+<style>
+:root{--bg:#12131a;--pan:#1c1e27;--bd:#2c2f3b;--tx:#e8e8ee;--mu:#9a9db0;--gr:#7dc142;--rd:#c62828;--yl:#f2c94c;--bl:#61dafb}
+*{box-sizing:border-box}
+html{scrollbar-gutter:stable;overflow-y:scroll}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px}
+h1{margin:0;font-size:26px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.top .logo{font-size:30px}
+.pill{background:var(--pan);border:1px solid var(--bd);border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px}
+.pill b{color:var(--gr)}
+.grow{flex:1}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.phone{margin:0 auto}}
+.card{background:var(--pan);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.phone{width:280px;height:520px;border:10px solid #2b2d36;border-radius:34px;background:#fff;position:relative;overflow:hidden;color:#222}
+.phone .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:90px;height:18px;background:#2b2d36;border-radius:0 0 12px 12px;z-index:3}
+.redbox{position:absolute;inset:0;background:#b71c1c;color:#fff;padding:34px 14px 14px;font-size:12.5px;overflow:auto}
+.redbox .t{font-weight:700;font-size:15px;margin-bottom:8px}
+.redbox pre,.ylbox pre{white-space:pre-wrap;font-family:Consolas,Menlo,monospace;margin:0;font-size:11.5px}
+.redbox .stack{margin-top:14px;opacity:.85;font-family:Consolas,Menlo,monospace;font-size:11px}
+.redbox .btns{position:absolute;bottom:0;left:0;right:0;display:flex;background:#8e1515}
+.redbox .btns span{flex:1;text-align:center;padding:9px;font-size:12px;border-right:1px solid #a33}
+.app{padding:34px 14px 14px}
+.app .h{font-weight:800;font-size:18px;margin-bottom:10px}
+.app .item{background:#f2f2f5;border-radius:10px;padding:10px;margin-bottom:8px;font-size:13px;display:flex;gap:10px;align-items:center}
+.app .ph{width:40px;height:40px;border-radius:8px;background:#e0e0e6}
+.ylbox{position:absolute;left:8px;right:8px;bottom:10px;background:#fff8d6;border:2px solid var(--yl);border-radius:10px;padding:10px;font-size:12px;color:#5b4700;max-height:250px;overflow:auto}
+.ylbox .t{font-weight:700;margin-bottom:4px}
+.silbox{position:absolute;left:8px;right:8px;bottom:10px;background:#eef6ff;border:2px dashed #6aa7e8;border-radius:10px;padding:10px;font-size:12px;color:#1b3d63}
+.sint{margin-top:12px;font-size:14px;color:var(--mu);line-height:1.45}
+.sint b{color:var(--tx)}
+.file{font-family:Consolas,Menlo,monospace;font-size:13px;color:var(--mu);margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.code{background:#0d0e13;border:1px solid var(--bd);border-radius:10px;padding:8px 0;font-family:Consolas,Menlo,monospace;font-size:14px;overflow-x:auto}
+.ln{display:flex;padding:2px 12px 2px 0;cursor:default;border-left:4px solid transparent;white-space:pre}
+.ln .n{width:38px;text-align:right;padding-right:12px;color:#555a6e;user-select:none;flex:none}
+.clic .ln{cursor:pointer}
+.clic .ln:hover{background:#1f2330;border-left-color:var(--bl)}
+.ln.err{background:#3a1717;border-left-color:#e53935}
+.ln.ok{background:#1d3518;border-left-color:var(--gr)}
+.ln.tentou{background:#3a1717;border-left-color:#e53935;opacity:.7}
+.kw{color:#c792ea}.st{color:#c3e88d}.cm{color:#676e95;font-style:italic}.tg{color:#82aaff}.nu{color:#f78c6c}
+.task{font-size:17px;font-weight:700;margin:14px 0 8px}
+.task small{font-weight:400;color:var(--mu);font-size:13px}
+.ops{display:grid;gap:8px}
+.op{background:#232633;border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:12px 14px;text-align:left;font-size:15px;cursor:pointer;font-family:inherit}
+.op:hover:not(:disabled){border-color:var(--bl)}
+.op:disabled{cursor:default}
+.op.ok{background:#1d3518;border-color:var(--gr)}
+.op.no{background:#3a1717;border-color:#e53935}
+.exp{margin-top:14px;background:#17251a;border:1px solid #2f5a26;border-radius:12px;padding:14px;line-height:1.5;font-size:15px}
+.exp.ruim{background:#2a1a1a;border-color:#6a2a2a}
+.btn{background:var(--gr);color:#141510;border:0;border-radius:10px;padding:12px 20px;font-weight:800;font-size:16px;cursor:pointer;font-family:inherit}
+.btn.sec{background:#2b2f3d;color:var(--tx)}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{font-size:14px;margin-top:8px;min-height:20px;font-weight:600}
+.msg.no{color:#ff6b6b}.msg.ok{color:var(--gr)}
+.hero{max-width:760px;margin:30px auto;text-align:center}
+.hero .big{font-size:64px}
+.hero p{color:var(--mu);font-size:17px;line-height:1.5}
+.regras{text-align:left;background:var(--pan);border:1px solid var(--bd);border-radius:14px;padding:16px 22px;margin:18px 0;line-height:1.7;font-size:15px}
+input[type=text]{background:#0d0e13;border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:12px 14px;font-size:16px;width:280px;font-family:inherit}
+.bar{height:8px;background:#262938;border-radius:9px;overflow:hidden;margin-bottom:14px}
+.bar div{height:100%;background:var(--gr);transition:width .3s}
+table.res{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;text-align:left}
+table.res td,table.res th{border-bottom:1px solid var(--bd);padding:7px 8px}
+textarea{width:100%;height:150px;background:#0d0e13;color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px;font-family:Consolas,monospace;font-size:13px}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;letter-spacing:.5px}
+.tag.red{background:#c62828;color:#fff}.tag.yellow{background:var(--yl);color:#3a2e00}.tag.silent{background:#6aa7e8;color:#0d2236}
+</style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+<script>
+const CASOS = [
+{
+  titulo: "O cardápio que não abre", arquivo: "app/index.tsx", tipo: "red",
+  erro: "Error: Text strings must be rendered within a <Text> component.",
+  code: `import { View, Text, StyleSheet } from 'react-native';
+
+export default function Cardapio() {
+  const nome = 'Cafeteria do Dev';
+  return (
+    <View style={styles.tela}>
+      <Text style={styles.titulo}>Cardápio</Text>
+      <View>Bem-vindo à {nome}!</View>
+    </View>
+  );
+}`,
+  linha: 8,
+  opcoes: [
+    "Trocar o <View> da linha 8 por <Text>",
+    "Trocar o import para 'react-native-web'",
+    "Colocar o texto entre aspas: <View>{'Bem-vindo'}</View>",
+  ], certa: 0,
+  explica: "No React Native, TODO texto precisa estar dentro de um <Text>. Diferente do HTML (onde dá para escrever texto solto numa <div>), a <View> é só uma caixa: ela não sabe desenhar letras.",
+  dica: "Procure um texto que está solto dentro de uma caixa.",
+},
+{
+  titulo: "Componente fantasma", arquivo: "app/index.tsx", tipo: "red",
+  erro: "Error: Element type is invalid: expected a string (for built-in components) or a class/function (for composite components) but got: undefined. You likely forgot to export your component from the file it's defined in, or you might have mixed up default and named imports.\n\nCheck the render method of `Cardapio`.",
+  code: `import { View, StyleSheet } from 'react-native';
+import { Text } from 'react';
+import { useState } from 'react';
+
+export default function Cardapio() {
+  const [qtd, setQtd] = useState(0);
+  return (
+    <View style={styles.tela}>
+      <Text>Itens no pedido: {qtd}</Text>
+    </View>
+  );
+}`,
+  linha: 2,
+  opcoes: [
+    "Trocar o useState por useEffect",
+    "Importar o Text de 'react-native' (junto com View e StyleSheet)",
+    "Escrever <text> com letra minúscula",
+  ], certa: 1,
+  explica: "'got: undefined' quer dizer: o componente que você usou não existe naquele import. O pacote 'react' não tem Text; quem tem é o 'react-native'. Esse erro também aparece quando você esquece o export default ou mistura import { X } com import X.",
+  dica: "De onde vem cada coisa que a tela usa?",
+},
+{
+  titulo: "Aviso amarelo na lista", arquivo: "components/ListaDeBebidas.tsx", tipo: "yellow",
+  erro: "Warning: Each child in a list should have a unique \"key\" prop.\n\nCheck the render method of `ListaDeBebidas`.",
+  code: `type Bebida = { id: string; nome: string; preco: number };
+
+export function ListaDeBebidas({ bebidas }: { bebidas: Bebida[] }) {
+  return (
+    <View>
+      {bebidas.map((bebida) => (
+        <Text>{bebida.nome} · R$ {bebida.preco}</Text>
+      ))}
+    </View>
+  );
+}`,
+  linha: 7,
+  opcoes: [
+    "Colocar key={bebida.id} no <Text> da linha 7",
+    "Colocar key={Math.random()} no <View>",
+    "Trocar o map por forEach",
+  ], certa: 0,
+  explica: "Toda lista feita com map precisa de uma key ÚNICA e ESTÁVEL em cada item, para o React saber quem é quem quando a lista muda. Use o id do dado. Math.random() muda a cada render (pior que nada) e forEach não devolve nada, então a lista sumiria. Na FlatList, quem faz isso é o keyExtractor.",
+  dica: "O aviso fala de 'child in a list': qual linha é o filho da lista?",
+},
+{
+  titulo: "O pedido que ainda não chegou", arquivo: "app/pedido.tsx", tipo: "red",
+  erro: "TypeError: Cannot read property 'cliente' of undefined",
+  code: `export default function TelaPedido() {
+  const [pedido, setPedido] = useState<Pedido>();
+
+  useEffect(() => {
+    api.get('/pedidos/1').then((r) => setPedido(r.data));
+  }, []);
+
+  return (
+    <View style={styles.tela}>
+      <Text>Cliente: {pedido.cliente.nome}</Text>
+      <Text>Total: R$ {pedido.total}</Text>
+    </View>
+  );
+}`,
+  linha: 10,
+  opcoes: [
+    "Tirar o [] do useEffect para buscar de novo",
+    "Trocar api.get por fetch",
+    "Enquanto pedido for undefined, mostrar 'Carregando...' (if (!pedido) return ...) ou usar pedido?.cliente",
+  ], certa: 2,
+  explica: "No PRIMEIRO render a API ainda não respondeu: pedido é undefined, e undefined.cliente quebra. Toda tela que busca dados tem um momento 'vazio'. Trate esse momento: if (!pedido) return <ActivityIndicator /> ou o optional chaining pedido?.cliente?.nome.",
+  dica: "O que vale 'pedido' no primeiríssimo render, antes da API responder?",
+},
+{
+  titulo: "Clique que trava tudo", arquivo: "components/Contador.tsx", tipo: "red",
+  erro: "Error: Too many re-renders. React limits the number of renders to prevent an infinite loop.",
+  code: `export function Contador() {
+  const [qtd, setQtd] = useState(1);
+
+  return (
+    <View style={styles.linha}>
+      <Text>Cafés: {qtd}</Text>
+      <Pressable onPress={setQtd(qtd + 1)}>
+        <Text>+</Text>
+      </Pressable>
+    </View>
+  );
+}`,
+  linha: 7,
+  opcoes: [
+    "Trocar useState(1) por useState(0)",
+    "Passar uma FUNÇÃO: onPress={() => setQtd(qtd + 1)}",
+    "Trocar Pressable por TouchableOpacity",
+  ], certa: 1,
+  explica: "onPress={setQtd(qtd + 1)} CHAMA o setQtd na hora de desenhar, e não quando tocam. Mudar o estado faz desenhar de novo, que chama de novo... loop infinito. O onPress quer receber uma função para chamar depois: () => setQtd(qtd + 1).",
+  dica: "O onPress está recebendo uma função ou o RESULTADO de uma função?",
+},
+{
+  titulo: "Hook que aparece e some", arquivo: "app/perfil.tsx", tipo: "red",
+  erro: "Error: Rendered more hooks than during the previous render.",
+  code: `export default function Perfil() {
+  const { usuario } = useAuth();
+
+  if (!usuario) {
+    return <Text>Faça login</Text>;
+  }
+
+  const [favoritos, setFavoritos] = useState<string[]>([]);
+
+  return <ListaFavoritos itens={favoritos} />;
+}`,
+  linha: 8,
+  opcoes: [
+    "Mover o useState para ANTES do if (hooks sempre no topo, sempre na mesma ordem)",
+    "Trocar useState por let favoritos = []",
+    "Colocar o useState dentro do if",
+  ], certa: 0,
+  explica: "Regra dos hooks: chame sempre no topo do componente, nunca depois de um if/return nem dentro de loop. Sem usuário, o React viu 1 hook; com usuário, viu 2. O React se perde porque guarda os hooks pela ORDEM. Primeiro todos os hooks, depois os ifs.",
+  dica: "Esse hook roda SEMPRE, ou só às vezes?",
+},
+{
+  titulo: "No navegador funciona, no celular não", arquivo: "services/api.ts", tipo: "red",
+  erro: "AxiosError: Network Error",
+  sintoma: "No navegador do PC o cardápio carrega. No celular (Expo Go) dá Network Error. O json-server está rodando.",
+  code: `import axios from 'axios';
+
+export const api = axios.create({
+  baseURL: 'http://localhost:3000',
+  timeout: 5000,
+});`,
+  linha: 4,
+  opcoes: [
+    "Aumentar o timeout para 50000",
+    "Trocar http por https",
+    "Usar o IP do computador na rede: 'http://192.168.0.10:3000' (ipconfig)",
+  ], certa: 2,
+  explica: "localhost quer dizer 'esta máquina'. No celular, localhost é o PRÓPRIO celular, onde não tem json-server nenhum. Use o IP do computador (ipconfig no Windows), com celular e PC no mesmo Wi-Fi. Isso vai aparecer no FoundIt!.",
+  dica: "Quem é 'localhost' quando o código roda no celular?",
+},
+{
+  titulo: "Lista dentro de rolagem", arquivo: "app/index.tsx", tipo: "yellow",
+  erro: "VirtualizedLists should never be nested inside plain ScrollViews with the same orientation because it can break windowing and other functionality - use another VirtualizedList-backed container instead.",
+  code: `export default function Inicio() {
+  return (
+    <ScrollView>
+      <Banner />
+      <Text style={styles.titulo}>Mais pedidos</Text>
+      <FlatList
+        data={bebidas}
+        keyExtractor={(b) => b.id}
+        renderItem={({ item }) => <CardBebida bebida={item} />}
+      />
+    </ScrollView>
+  );
+}`,
+  linha: 3,
+  opcoes: [
+    "Tirar o ScrollView e colocar o Banner e o título no ListHeaderComponent da FlatList",
+    "Colocar outra ScrollView em volta",
+    "Trocar FlatList por map dentro de outra FlatList",
+  ], certa: 0,
+  explica: "A FlatList já rola sozinha e só desenha o que aparece na tela. Dentro de uma ScrollView, ela perde esse superpoder. Para ter coisas antes da lista, use ListHeaderComponent (e ListFooterComponent para depois).",
+  dica: "Duas coisas que rolam, uma dentro da outra...",
+},
+{
+  titulo: "A foto invisível", arquivo: "components/CardBebida.tsx", tipo: "silent",
+  sintoma: "Nenhum erro. O card aparece com nome e preço, mas a foto do café simplesmente não aparece.",
+  code: `export function CardBebida({ bebida }: Props) {
+  return (
+    <View style={styles.card}>
+      <Image source={{ uri: bebida.foto }} />
+      <Text style={styles.nome}>{bebida.nome}</Text>
+      <Text>R$ {bebida.preco.toFixed(2)}</Text>
+    </View>
+  );
+}`,
+  linha: 4,
+  opcoes: [
+    "Trocar uri por src",
+    "Dar tamanho à imagem: style={{ width: 80, height: 80 }}",
+    "Usar require(bebida.foto)",
+  ], certa: 1,
+  explica: "Imagem da internet (uri) NÃO tem tamanho automático no React Native: sem width e height ela tem 0 x 0. Bug silencioso: sem tela vermelha. require() só serve para arquivo local com caminho fixo (require('../assets/cafe.png')).",
+  dica: "Qual o tamanho de uma imagem da internet antes de alguém dizer o tamanho?",
+},
+{
+  titulo: "Rota que não existe", arquivo: "app/index.tsx", tipo: "silent",
+  sintoma: "Ao tocar em um café, abre uma tela branca escrita 'Unmatched Route - Page could not be found'. Na pasta app/ existe o arquivo app/bebida/[id].tsx.",
+  code: `export default function Inicio() {
+  const router = useRouter();
+
+  function abrir(id: string) {
+    router.push(\`/bebidas/\${id}\`);
+  }
+
+  return (
+    <FlatList data={bebidas}
+      renderItem={({ item }) => (
+        <CardBebida bebida={item} onPress={() => abrir(item.id)} />
+      )} />
+  );
+}`,
+  linha: 5,
+  opcoes: [
+    "Trocar router.push por router.back",
+    "Renomear o arquivo para app/bebida/index.tsx",
+    "Usar o caminho igual ao da pasta: router.push(`/bebida/${id}`)",
+  ], certa: 2,
+  explica: "No Expo Router, a PASTA é a rota. O arquivo está em app/bebida/[id].tsx, então a rota é /bebida/3, sem 's'. 'Unmatched Route' quase sempre é nome de rota diferente do nome da pasta/arquivo.",
+  dica: "Compare letra por letra o caminho com o nome da pasta.",
+},
+{
+  titulo: "Contexto sem casa", arquivo: "app/carrinho.tsx", tipo: "red",
+  erro: "TypeError: Cannot read property 'itens' of undefined",
+  sintoma: "O CarrinhoContext foi criado com createContext<Carrinho | undefined>(undefined). O app/_layout.tsx está assim: <Stack />.",
+  code: `// app/_layout.tsx
+export default function Layout() {
+  return <Stack />;
+}
+
+// app/carrinho.tsx
+export default function TelaCarrinho() {
+  const { itens } = useContext(CarrinhoContext);
+  return <Text>{itens.length} itens no carrinho</Text>;
+}`,
+  linha: 3,
+  opcoes: [
+    "Envolver o <Stack /> com <CarrinhoProvider> no _layout.tsx",
+    "Trocar useContext por useState",
+    "Criar o contexto de novo dentro da tela do carrinho",
+  ], certa: 0,
+  explica: "useContext só funciona para quem está DENTRO do Provider. Sem o <CarrinhoProvider> em volta das telas, o contexto devolve o valor padrão (undefined). O lugar certo é o _layout.tsx, que envolve todas as telas. Lembra do useAuth da semana 7?",
+  dica: "O erro aparece na tela do carrinho, mas a CAUSA está em outro arquivo.",
+},
+{
+  titulo: "useEffect assíncrono", arquivo: "app/index.tsx", tipo: "yellow",
+  erro: "Warning: useEffect must not return anything besides a function, which is used for clean-up.\n\nIt looks like you wrote useEffect(async () => ...) or returned a Promise. Instead, write the async function inside your effect and call it immediately.",
+  code: `export default function Inicio() {
+  const [bebidas, setBebidas] = useState<Bebida[]>([]);
+
+  useEffect(async () => {
+    const resposta = await api.get('/bebidas');
+    setBebidas(resposta.data);
+  }, []);
+
+  return <ListaDeBebidas bebidas={bebidas} />;
+}`,
+  linha: 4,
+  opcoes: [
+    "Tirar o await e deixar só api.get('/bebidas')",
+    "Criar a função async DENTRO do efeito e chamar: useEffect(() => { async function carregar() {...} carregar(); }, [])",
+    "Colocar return null no fim do efeito",
+  ], certa: 1,
+  explica: "Uma função async SEMPRE devolve uma Promise. O useEffect só aceita devolver uma função de limpeza (ou nada). Por isso: efeito normal por fora, função async por dentro, e chama ela. Ou use .then().",
+  dica: "O que uma função async sempre devolve?",
+},
+{
+  titulo: "O json-server pegando fogo", arquivo: "app/index.tsx", tipo: "silent",
+  sintoma: "A lista aparece certinha, mas o terminal do json-server não para: GET /bebidas 200, GET /bebidas 200, GET /bebidas 200... centenas por segundo.",
+  code: `export default function Inicio() {
+  const [bebidas, setBebidas] = useState<Bebida[]>([]);
+
+  useEffect(() => {
+    api.get('/bebidas').then((r) => setBebidas(r.data));
+  });
+
+  return <ListaDeBebidas bebidas={bebidas} />;
+}`,
+  linha: 6,
+  opcoes: [
+    "Trocar api.get por fetch",
+    "Colocar o array de dependências vazio: }, []);",
+    "Tirar o setBebidas de dentro do then",
+  ], certa: 1,
+  explica: "Sem o segundo argumento, o useEffect roda depois de TODO render. Ele busca, o setBebidas desenha de novo, o efeito roda de novo... loop infinito de requisições. Com [] ele roda só uma vez, quando a tela abre.",
+  dica: "Quantas vezes esse efeito roda? O que falta no fim dele?",
+},
+{
+  titulo: "O pedido que não entra na lista", arquivo: "app/pedido.tsx", tipo: "silent",
+  sintoma: "Tocar em 'Adicionar' não muda nada na tela. Com console.log, dá para ver que o array itens está crescendo.",
+  code: `export default function Pedido() {
+  const [itens, setItens] = useState<string[]>([]);
+
+  function adicionar(nome: string) {
+    itens.push(nome);
+    setItens(itens);
+  }
+
+  return (
+    <View>
+      <Button title="Adicionar latte" onPress={() => adicionar('Latte')} />
+      {itens.map((i, k) => <Text key={k}>{i}</Text>)}
+    </View>
+  );
+}`,
+  linha: 5,
+  opcoes: [
+    "Criar um array NOVO: setItens([...itens, nome])",
+    "Chamar setItens duas vezes",
+    "Trocar useState por useRef",
+  ], certa: 0,
+  explica: "O push MEXE no mesmo array. Para o React, setItens(itens) é 'o mesmo array de antes', então ele não desenha de novo. Estado é imutável: sempre crie um array/objeto novo com o spread (...).",
+  dica: "Para o React, o array depois do push é novo ou o mesmo?",
+},
+{
+  titulo: "O campo que não deixa digitar", arquivo: "components/CampoNome.tsx", tipo: "silent",
+  sintoma: "O teclado abre, a pessoa digita, mas o campo continua vazio. Nenhum erro.",
+  code: `export function CampoNome() {
+  const [nome, setNome] = useState('');
+
+  return (
+    <TextInput
+      style={styles.input}
+      placeholder="Seu nome para o pedido"
+      value={nome}
+    />
+  );
+}`,
+  linha: 8,
+  opcoes: [
+    "Trocar value por defaultValue={nome} e apagar o useState",
+    "Tirar o placeholder",
+    "Avisar o estado quando digitar: onChangeText={setNome}",
+  ], certa: 2,
+  explica: "Campo controlado tem DUAS partes: value (o estado manda no campo) e onChangeText (o campo avisa o estado). Só com value, o campo sempre mostra '' e a digitação é jogada fora. (No React Hook Form, o Controller faz essa dupla por você.)",
+  dica: "O campo mostra o estado. E quem atualiza o estado?",
+},
+{
+  titulo: "Zod reclamando do preço", arquivo: "schemas/bebida.ts", tipo: "silent",
+  sintoma: "No formulário de nova bebida, a pessoa digita 12 no preço e aparece embaixo do campo: \"Expected number, received string\".",
+  code: `import { z } from 'zod';
+
+export const bebidaSchema = z.object({
+  nome: z.string().min(2, 'Nome muito curto'),
+  preco: z.number().positive('Preço inválido'),
+  descricao: z.string().optional(),
+});`,
+  linha: 5,
+  opcoes: [
+    "Trocar por z.string() e nunca fazer conta com o preço",
+    "Converter o texto em número: z.coerce.number().positive(...)",
+    "Apagar o campo preço do schema",
+  ], certa: 1,
+  explica: "TextInput SEMPRE entrega texto ('12'), nunca número. z.number() recusa a string. z.coerce.number() converte '12' em 12 antes de validar. (keyboardType=\"numeric\" só muda o teclado, não o tipo.)",
+  dica: "O que um TextInput entrega: número ou texto?",
+},
+{
+  titulo: "Bebida não encontrada", arquivo: "app/bebida/[id].tsx", tipo: "silent",
+  sintoma: "Ao abrir o detalhe de qualquer bebida aparece 'Bebida não encontrada'. No db.json os ids são números: { \"id\": 3, \"nome\": \"Latte\" }.",
+  code: `export default function Detalhe() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { bebidas } = useCardapio();
+
+  const bebida = bebidas.find((b) => b.id === id);
+
+  if (!bebida) return <Text>Bebida não encontrada</Text>;
+  return <CardBebida bebida={bebida} />;
+}`,
+  linha: 5,
+  opcoes: [
+    "Comparar do mesmo tipo: b.id === Number(id)",
+    "Trocar find por filter",
+    "Trocar === por = ",
+  ], certa: 0,
+  explica: "Parâmetro de rota é sempre TEXTO: '3'. No db.json o id é o número 3. E 3 === '3' é false! Converta (Number(id)) ou compare String(b.id) === id. O TypeScript até avisa se o tipo da Bebida estiver certo.",
+  dica: "Qual o tipo do id que vem da rota? E o do db.json?",
+},
+{
+  titulo: "O carrinho salvo que não volta", arquivo: "services/carrinhoSalvo.ts", tipo: "red",
+  erro: "SyntaxError: JSON Parse error: Unexpected character: o",
+  code: `import AsyncStorage from '@react-native-async-storage/async-storage';
+
+export async function salvarCarrinho(carrinho: Carrinho) {
+  await AsyncStorage.setItem('carrinho', String(carrinho));
+}
+
+export async function lerCarrinho(): Promise<Carrinho | null> {
+  const texto = await AsyncStorage.getItem('carrinho');
+  return texto ? JSON.parse(texto) : null;
+}`,
+  linha: 4,
+  opcoes: [
+    "Trocar JSON.parse por String(texto)",
+    "Usar outra chave: 'carrinho2'",
+    "Salvar como JSON: AsyncStorage.setItem('carrinho', JSON.stringify(carrinho))",
+  ], certa: 2,
+  explica: "AsyncStorage só guarda TEXTO. String(objeto) vira '[object Object]' (daí o 'Unexpected character: o'). Objeto vai com JSON.stringify na ida e volta com JSON.parse. No SQLite do FoundIt! é a mesma ideia.",
+  dica: "O que vira um objeto quando você faz String(objeto)?",
+},
+{
+  titulo: "Onde fica a cafeteria?", arquivo: "app/mapa.tsx", tipo: "red",
+  erro: "Error: Not authorized to use location services.",
+  code: `import * as Location from 'expo-location';
+
+export default function Mapa() {
+  const [local, setLocal] = useState<Location.LocationObject>();
+
+  async function ondeEstou() {
+    const posicao = await Location.getCurrentPositionAsync();
+    setLocal(posicao);
+  }
+
+  return <Button title="Onde estou?" onPress={ondeEstou} />;
+}`,
+  linha: 7,
+  opcoes: [
+    "Trocar getCurrentPositionAsync por getLastKnownPositionAsync",
+    "Antes, pedir permissão: requestForegroundPermissionsAsync() e só seguir se granted",
+    "Colocar o GPS do emulador ligado e tentar de novo",
+  ], certa: 1,
+  explica: "GPS, câmera, galeria e notificações são PRIVADOS: o app precisa pedir permissão antes (requestForegroundPermissionsAsync, requestCameraPermissionsAsync...). E tratar o 'não': se status !== 'granted', mostre uma mensagem em vez de quebrar.",
+  dica: "O celular deixou o app usar o GPS?",
+},
+{
+  titulo: "Animação com aviso", arquivo: "components/XicaraPulando.tsx", tipo: "yellow",
+  erro: "Animated: `useNativeDriver` was not specified. This is a required option and must be explicitly set to `true` or `false`",
+  code: `export function XicaraPulando() {
+  const pulo = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(pulo, {
+      toValue: -20,
+      duration: 400,
+    }).start();
+  }, []);
+
+  return <Animated.Text style={{ transform: [{ translateY: pulo }] }}>☕</Animated.Text>;
+}`,
+  linha: 7,
+  opcoes: [
+    "Trocar Animated.timing por setTimeout",
+    "Tirar o useRef",
+    "Dizer quem anima: depois de duration, useNativeDriver: true",
+  ], certa: 2,
+  explica: "O Animated exige que você diga se a animação roda no lado NATIVO (true, mais lisa: transform e opacity) ou no JavaScript (false: width, height, cores). Para translateY, use true. Faltou a linha logo depois do duration.",
+  dica: "O aviso pede uma opção que falta dentro do objeto de configuração.",
+},
+];
+// ordem do jogo: mistura os tipos de erro
+CASOS.splice(0, CASOS.length, ...[1, 2, 3, 13, 4, 5, 14, 6, 7, 15, 8, 9, 16, 10, 17, 11, 18, 12, 19, 20].map((n) => CASOS[n - 1]));
+const TIPOS = { red: "TELA VERMELHA", yellow: "AVISO AMARELO", silent: "BUG SILENCIOSO" };
+const KW = /\b(import|from|export|default|function|const|let|return|if|async|await|type|new|true|false|null|undefined)\b/;
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function hl(line) {
+  const re = /(\/\/.*$)|('[^']*'|`[^`]*`|"[^"]*")|(<\/?[A-Za-z][\w.]*|\/?>)|\b(import|from|export|default|function|const|let|return|if|async|await|type|new|true|false|null|undefined)\b|\b(\d+)\b/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(line))) {
+    out += esc(line.slice(last, m.index));
+    const cls = m[1] ? "cm" : m[2] ? "st" : m[3] ? "tg" : m[4] ? "kw" : "nu";
+    out += `<span class="${cls}">${esc(m[0])}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(line.slice(last));
+}
+const $ = (s) => document.querySelector(s);
+const root = $("#root");
+let st = { nome: "", i: 0, pontos: 0, inicio: 0, res: [], fase: "linha", tent: 0, dica: false, ptsCaso: 0 };
+let relogio = null;
+function tempo() {
+  const s = Math.floor((Date.now() - st.inicio) / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function inicio() {
+  root.innerHTML = `<div class="hero">
+    <div class="big">🟥🔎</div>
+    <h1>Tela Vermelha</h1>
+    <p>Você é o <b>detetive de erros</b> da Cafeteria do Dev. O app quebrou ${CASOS.length} vezes hoje.<br>Ache a linha culpada e escolha o conserto certo.</p>
+    <div class="regras">
+      <b>Como funciona (cada caso):</b><br>
+      1️⃣ Leia o erro no celular (🟥 tela vermelha, 🟨 aviso amarelo ou 🟦 bug silencioso).<br>
+      2️⃣ <b>Clique na linha culpada</b> do código: acertou de primeira = <b>100</b>, na segunda = <b>50</b>.<br>
+      3️⃣ <b>Escolha o conserto</b>: acertou = <b>100</b>. Só tem uma chance!<br>
+      💡 A dica custa <b>25 pontos</b>. No fim, copie o resultado e cole no <b>chat</b>.
+    </div>
+    <input type="text" id="nome" placeholder="Seu nome" maxlength="40"> &nbsp;
+    <button class="btn" id="go">Começar o plantão</button>
+    <div class="msg no" id="m"></div>
+  </div>`;
+  $("#go").onclick = () => {
+    const n = $("#nome").value.trim();
+    if (!n) { $("#m").textContent = "Digite seu nome para o resultado."; return; }
+    st = { nome: n, i: 0, pontos: 0, inicio: Date.now(), res: [], fase: "linha", tent: 0, dica: false, ptsCaso: 0 };
+    clearInterval(relogio);
+    relogio = setInterval(() => { const t = $("#tempo"); if (t) t.textContent = tempo(); }, 1000);
+    caso();
+  };
+  $("#nome").onkeydown = (e) => { if (e.key === "Enter") $("#go").click(); };
+}
+function celular(c) {
+  if (c.tipo === "red") {
+    const [t, ...resto] = c.erro.split("\n");
+    return `<div class="phone"><div class="notch"></div><div class="redbox">
+      <div class="t">Render Error</div><pre>${esc(t)}</pre>${resto.length ? `<pre style="margin-top:8px">${esc(resto.join("\n").trim())}</pre>` : ""}
+      <div class="stack">${esc(c.arquivo)}</div>
+      <div class="btns"><span>Dismiss</span><span>Minimize</span><span>Reload</span></div></div></div>`;
+  }
+  const appFake = `<div class="app"><div class="h">☕ Cafeteria do Dev</div>
+    <div class="item"><div class="ph"></div>Latte · R$ 12,00</div>
+    <div class="item"><div class="ph"></div>Cappuccino · R$ 14,00</div>
+    <div class="item"><div class="ph"></div>Pão de queijo · R$ 6,00</div></div>`;
+  if (c.tipo === "yellow") {
+    return `<div class="phone"><div class="notch"></div>${appFake}<div class="ylbox"><div class="t">⚠️ Console Warning</div><pre>${esc(c.erro)}</pre></div></div>`;
+  }
+  return `<div class="phone"><div class="notch"></div>${appFake}<div class="silbox"><b>🟦 Nenhum erro na tela...</b><br>mas tem algo errado. Leia o sintoma ao lado.</div></div>`;
+}
+function caso() {
+  const c = CASOS[st.i];
+  st.fase = "linha"; st.tent = 0; st.dica = false; st.ptsCaso = 0; st.linhaPts = 0; st.fixPts = 0;
+  const linhas = c.code.split("\n");
+  root.innerHTML = `
+  <div class="top"><span class="logo">🟥🔎</span><h1>Tela Vermelha</h1><span class="grow"></span>
+    <span class="pill">Caso <b>${st.i + 1}</b>/${CASOS.length}</span>
+    <span class="pill">Pontos <b id="pts">${st.pontos}</b></span>
+    <span class="pill">⏱ <b id="tempo">${tempo()}</b></span></div>
+  <div class="bar"><div style="width:${(st.i / CASOS.length) * 100}%"></div></div>
+  <div class="grid">
+    <div>${celular(c)}
+      <div class="sint">${c.sintoma ? `<b>Sintoma:</b> ${esc(c.sintoma)}` : `<b>O que aconteceu:</b> o app mostrou ${c.tipo === "red" ? "a tela vermelha" : "o aviso amarelo"} ao abrir esta tela.`}</div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="tag ${c.tipo}">${TIPOS[c.tipo]}</span><h2 style="margin:0;font-size:21px">${esc(c.titulo)}</h2></div>
+      <div class="task" id="task">1. Clique na linha culpada <small>(100 de primeira · 50 na segunda)</small></div>
+      <div class="file">📄 ${esc(c.arquivo)}</div>
+      <div class="code clic" id="code">${linhas.map((l, k) => `<div class="ln" data-l="${k + 1}"><span class="n">${k + 1}</span><span>${hl(l) || " "}</span></div>`).join("")}</div>
+      <div class="msg" id="msg"></div>
+      <div id="baixo"><button class="btn sec" id="dica">💡 Dica (-25)</button></div>
+    </div>
+  </div>`;
+  document.querySelectorAll("#code .ln").forEach((el) => el.onclick = () => cliqueLinha(+el.dataset.l, el));
+  $("#dica").onclick = () => {
+    if (st.dica) return;
+    st.dica = true; st.pontos -= 25; st.ptsCaso -= 25; $("#pts").textContent = st.pontos;
+    $("#dica").disabled = true;
+    $("#msg").className = "msg"; $("#msg").innerHTML = "💡 " + esc(c.dica);
+  };
+}
+function cliqueLinha(l, el) {
+  if (st.fase !== "linha") return;
+  const c = CASOS[st.i];
+  st.tent++;
+  if (l === c.linha) {
+    const p = st.tent === 1 ? 100 : 50;
+    st.linhaPts = p; ganhar(p);
+    el.classList.add("ok");
+    $("#msg").className = "msg ok"; $("#msg").textContent = `✅ Achou! A linha ${l} é a culpada. +${p}`;
+    fixFase();
+  } else if (st.tent === 1) {
+    el.classList.add("tentou");
+    $("#msg").className = "msg no"; $("#msg").textContent = "❌ Não é essa linha. Mais uma chance (vale 50).";
+  } else {
+    el.classList.add("tentou");
+    document.querySelector(`#code .ln[data-l="${c.linha}"]`).classList.add("err");
+    $("#msg").className = "msg no"; $("#msg").textContent = `❌ Era a linha ${c.linha} (destacada). Bora consertar!`;
+    fixFase();
+  }
+}
+function ganhar(p) { st.pontos += p; st.ptsCaso += p; $("#pts").textContent = st.pontos; }
+function fixFase() {
+  st.fase = "fix";
+  const c = CASOS[st.i];
+  $("#code").classList.remove("clic");
+  $("#task").innerHTML = `2. Qual é o conserto? <small>(100 pontos · uma chance)</small>`;
+  $("#baixo").innerHTML = `<div class="ops">${c.opcoes.map((o, k) => `<button class="op" data-k="${k}">${"ABC"[k]}) ${esc(o)}</button>`).join("")}</div>`;
+  document.querySelectorAll(".op").forEach((b) => b.onclick = () => escolher(+b.dataset.k));
+}
+function escolher(k) {
+  if (st.fase !== "fix") return;
+  st.fase = "fim";
+  const c = CASOS[st.i];
+  const ok = k === c.certa;
+  if (ok) { st.fixPts = 100; ganhar(100); }
+  document.querySelectorAll(".op").forEach((b, j) => {
+    b.disabled = true;
+    if (j === c.certa) b.classList.add("ok"); else if (j === k) b.classList.add("no");
+  });
+  st.res.push({ titulo: c.titulo, linha: st.linhaPts, fix: st.fixPts, total: st.ptsCaso });
+  const ultimo = st.i === CASOS.length - 1;
+  $("#baixo").insertAdjacentHTML("beforeend", `<div class="exp ${ok ? "" : "ruim"}"><b>${ok ? "✅ Consertado! +100" : "❌ Não era esse conserto."}</b><br>${esc(c.explica)}</div>
+    <div style="margin-top:14px;text-align:right"><button class="btn" id="prox">${ultimo ? "Ver resultado 🏁" : "Próximo caso ➜"}</button></div>`);
+  $("#prox").onclick = () => { if (ultimo) fim(); else { st.i++; caso(); } };
+  $("#prox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function titulo(p, max) {
+  const r = p / max;
+  if (r >= 0.9) return "🏆 Sênior do Debug";
+  if (r >= 0.75) return "🥇 Pleno caçador de bugs";
+  if (r >= 0.55) return "🥈 Júnior promissor";
+  if (r >= 0.35) return "🥉 Estagiário corajoso";
+  return "☕ Primeiro dia na cafeteria";
+}
+function fim() {
+  clearInterval(relogio);
+  const max = CASOS.length * 200, t = tempo();
+  const acL = st.res.filter((r) => r.linha > 0).length, acF = st.res.filter((r) => r.fix > 0).length;
+  const txt = `🟥🔎 Tela Vermelha - ${st.nome}\n${titulo(st.pontos, max)}\nPontos: ${st.pontos}/${max} · Tempo: ${t}\nLinhas achadas: ${acL}/${CASOS.length} · Consertos certos: ${acF}/${CASOS.length}\n` +
+    st.res.map((r, k) => `${k + 1}. ${r.linha ? "🔎" : "·"}${r.fix ? "🔧" : "·"} ${r.titulo}`).join("\n");
+  root.innerHTML = `<div class="hero" style="max-width:820px">
+    <div class="big">🏁</div><h1>${esc(titulo(st.pontos, max))}</h1>
+    <p><b style="color:var(--gr);font-size:28px">${st.pontos}</b> de ${max} pontos · ⏱ ${t}<br>Linhas achadas: <b>${acL}/${CASOS.length}</b> · Consertos certos: <b>${acF}/${CASOS.length}</b></p>
+    <table class="res"><tr><th>#</th><th>Caso</th><th>Linha</th><th>Conserto</th><th>Pontos</th></tr>
+    ${st.res.map((r, k) => `<tr><td>${k + 1}</td><td>${esc(r.titulo)}</td><td>${r.linha ? "✅ +" + r.linha : "❌"}</td><td>${r.fix ? "✅ +100" : "❌"}</td><td>${r.total}</td></tr>`).join("")}</table>
+    <p style="text-align:left;margin-bottom:6px"><b>Copie e cole no chat da aula:</b></p>
+    <textarea id="txt" readonly>${esc(txt)}</textarea>
+    <div style="margin-top:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="copiar">📋 Copiar resultado</button>
+      <button class="btn sec" id="denovo">Jogar de novo</button></div>
+    <div class="msg ok" id="m"></div></div>`;
+  $("#copiar").onclick = async () => {
+    try { await navigator.clipboard.writeText(txt); } catch (e) { $("#txt").select(); document.execCommand("copy"); }
+    $("#m").textContent = "Copiado! Cole no chat. ✅";
+  };
+  $("#denovo").onclick = inicio;
+}
+inicio();
+</script>
+</body>
+</html>
